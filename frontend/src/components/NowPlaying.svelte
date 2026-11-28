@@ -216,7 +216,7 @@
         class:dragging={dragX !== 0 || snap}
         class:thrown-left={thrown === 'left'}
         class:thrown-right={thrown === 'right'}
-        style:transform={dragX ? `translateX(${dragX}px) rotate(${dragX / 40}deg)` : undefined}
+        style:transform={dragX ? `translateX(${dragX}px)` : undefined}
         style:opacity={dragX ? Math.max(0.4, 1 - Math.abs(dragX) / 400) : undefined}
       >
         {#if cover}
