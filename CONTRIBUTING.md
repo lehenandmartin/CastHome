@@ -6,10 +6,10 @@ the architecture.
 
 ## Development
 
-Requirements: Python 3.12, Node 20+.
+Requirements: Python 3.15 or later (the Docker image and the CI use 3.15), Node 20+.
 
 ```bash
-python3.12 -m venv .venv
+python3.15 -m venv .venv
 .venv/bin/pip install -e "backend[dev]"
 cd frontend && npm install && cd ..
 ```

@@ -2,7 +2,7 @@
 name = "casthome"
 dynamic = ["version"]
 description = "Navidrome to Google Cast web player with a server-side queue"
-requires-python = ">=3.12"
+requires-python = ">=3.15"
 license = "MIT"
 dependencies = [
     "fastapi>=0.115",
@@ -35,7 +35,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 120
-target-version = "py312"
+target-version = "py315"
 
 [tool.ruff.lint]
 # Errors, likely bugs (B), asyncio pitfalls (ASYNC, RUF006: tasks that can be
@@ -46,5 +46,5 @@ select = ["E", "F", "W", "B", "ASYNC", "BLE", "RUF"]
 ignore = ["E501", "RUF005", "RUF007", "RUF100"]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.15"
 ignore_missing_imports = true

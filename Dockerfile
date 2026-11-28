@@ -8,7 +8,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # --- runtime ----------------------------------------------------------------
-FROM python:3.12-slim
+FROM python:3.15-slim
 LABEL org.opencontainers.image.source="https://github.com/lehenandmartin/casthome" \
       org.opencontainers.image.description="Navidrome to Google Cast web player" \
       org.opencontainers.image.licenses="MIT"

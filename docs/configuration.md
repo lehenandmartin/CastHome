@@ -24,8 +24,8 @@ whoever opens CastHome first, so do it right after starting it.
 
 **Host network.** `network_mode: host` is **required**: Cast discovery uses
 mDNS multicast, which does not cross Docker's bridge network. Docker Desktop
-on macOS/Windows does not support this reliably; run CastHome natively there
-(see [CONTRIBUTING](../CONTRIBUTING.md#development)).
+on macOS/Windows does not support this reliably; run CastHome natively there,
+with Python 3.15 or later (see [CONTRIBUTING](../CONTRIBUTING.md#development)).
 
 **Port.** To use another port than 4577, set `PORT` under `environment:` in
 `docker-compose.yml` (a `ports:` mapping has no effect with
