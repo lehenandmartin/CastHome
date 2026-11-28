@@ -1,6 +1,6 @@
 // Shared by the end-to-end tests.
 
-import { expect, type Page, type APIRequestContext } from '@playwright/test';
+import { expect, type Locator, type Page, type APIRequestContext } from '@playwright/test';
 
 const SUBSONIC = 'http://127.0.0.1:4599';
 export const PASSWORD = 'letmein';
@@ -31,4 +31,22 @@ export async function signIn(page: Page) {
 /** The play/pause button of the player bar shows `label` ("Play" or "Pause"). */
 export async function playButton(page: Page, label: 'Play' | 'Pause') {
   await expect(page.getByRole('contentinfo').getByRole('button', { name: label, exact: true }).filter({ visible: true })).toBeVisible();
+}
+
+/** A real finger swipe across `target`, over 60 % of its width (touch events,
+    which the page sees as touch pointers). */
+export async function swipe(page: Page, target: Locator, direction: 'left' | 'right') {
+  const box = await target.boundingBox();
+  if (!box) throw new Error('nothing to swipe');
+  const cdp = await page.context().newCDPSession(page);
+  const y = box.y + box.height / 2;
+  const touch = (type: string, x: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const sign = direction === 'left' ? -1 : 1;
+  const from = box.x + box.width * (direction === 'left' ? 0.8 : 0.2);
+  const distance = box.width * 0.6;
+  await touch('touchStart', from);
+  for (let i = 1; i <= 10; i++) await touch('touchMove', from + (sign * distance * i) / 10);
+  await touch('touchEnd', from + sign * distance);
+  await cdp.detach();
 }

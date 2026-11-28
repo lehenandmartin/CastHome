@@ -2,25 +2,10 @@
 // on "This browser", find the rest of the album in the queue, remove a track,
 // skip to the next one.
 
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { playButton, setUp, signIn } from './helpers';
+import { expect, test } from '@playwright/test';
+import { playButton, setUp, signIn, swipe } from './helpers';
 
 test.beforeAll(async ({ request }) => setUp(request));
-
-/** A real finger swipe (touch events, which the page sees as touch pointers). */
-async function swipeLeft(page: Page, target: Locator) {
-  const box = await target.boundingBox();
-  if (!box) throw new Error('nothing to swipe');
-  const cdp = await page.context().newCDPSession(page);
-  const y = box.y + box.height / 2;
-  const touch = (type: string, x: number) =>
-    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-  const from = box.x + box.width * 0.8;
-  await touch('touchStart', from);
-  for (let i = 1; i <= 10; i++) await touch('touchMove', from - (box.width * 0.6 * i) / 10);
-  await touch('touchEnd', from - box.width * 0.6);
-  await cdp.detach();
-}
 
 test('play an album on this browser, then edit the queue', async ({ page, isMobile }) => {
   await signIn(page);
@@ -49,7 +34,7 @@ test('play an album on this browser, then edit the queue', async ({ page, isMobi
   const row = queue.getByRole('listitem').filter({ hasText: 'Song Two' });
   await expect(row.getByLabel('Drag to reorder')).toBeVisible();
   if (isMobile) {
-    await swipeLeft(page, row);
+    await swipe(page, row, 'left');
   } else {
     await row.hover();
     await row.getByRole('button', { name: 'Remove from queue' }).click();

@@ -1,16 +1,17 @@
 <script lang="ts">
-  // Top of the queue: title, track count and time left, shuffle, and a menu
-  // to save the queue as a playlist or clear it.
+  // Top of the queue: title, track count and time left, a radio from the
+  // track playing, and a menu to save the queue as a playlist or clear it.
   import { api } from '../lib/api';
   import { dialogs } from '../lib/dialog.svelte';
   import { formatTime } from '../lib/format';
+  import { startRadio } from '../lib/radio';
   import { t } from '../lib/i18n';
   import { store } from '../lib/store.svelte';
   import Icon from './Icon.svelte';
 
   let { embedded = false, count, remaining }: { embedded?: boolean; count: number; remaining: number } = $props();
 
-  const p = $derived(store.player);
+  const current = $derived(store.player?.current ?? null);
   let menuOpen = $state(false);
 
   async function saveAsPlaylist() {
@@ -50,13 +51,15 @@
   </div>
   {#if count > 0}
     <div class="head-actions">
+      <!-- Shuffle is in the player controls; here, a radio from the track playing. -->
       <button
-        class="chip"
-        class:on={p?.shuffle}
-        aria-pressed={p?.shuffle ?? false}
-        onclick={() => store.run(() => api.setMode({ shuffle: !p?.shuffle }))}
+        class="icon-btn"
+        disabled={!current}
+        aria-label={t('song.startRadio')}
+        title={t('song.startRadio')}
+        onclick={() => current && startRadio(current)}
       >
-        <Icon name="shuffle" size={16} />{t('player.shuffle')}
+        <Icon name="radio" size={20} />
       </button>
       <div class="menu-wrap">
         <button
@@ -103,18 +106,6 @@
     align-items: center;
     gap: 4px;
     padding-top: 4px;
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--text-sm);
-    padding: 6px 12px;
-    min-height: 34px;
-  }
-  .chip.on {
-    background: var(--accent-soft);
-    color: var(--accent);
   }
   .menu-wrap {
     position: relative;

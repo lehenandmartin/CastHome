@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { modal } from '../lib/modal';
   import { fadeIn } from '../lib/motion';
-  import { coverUrl } from '../lib/api';
+  import { api, coverUrl } from '../lib/api';
   import { contextMenu, menu } from '../lib/contextMenu.svelte';
   import { currentSongMenu } from '../lib/menus';
   import { startRadio } from '../lib/radio';
@@ -64,19 +65,65 @@
     store.closeNowPlaying().then(() => router.navigate(hash));
   }
 
-  // Swipe down to close (mobile).
-  let startY: number | null = null;
+  // Touch gestures (mobile): swipe down anywhere to close; on the cover, swipe
+  // left for the next track, right for the previous one. The first few pixels
+  // of movement decide which, so a gesture never does both.
+  const AXIS_LOCK = 10;
+  const CLOSE_AT = 110;
+  const SKIP_AT = 70;
+  let start: { x: number; y: number; onCover: boolean } | null = null;
+  let axis: 'x' | 'y' | null = null;
   let dragY = $state(0);
+  let dragX = $state(0);
+  // The cover slides out the way it was thrown, then the new one fades in.
+  let thrown = $state<'left' | 'right' | null>(null);
+  // Back in place at once, without sliding: the new cover fades in there.
+  let snap = $state(false);
+  function settle() {
+    if (!thrown) return;
+    snap = true;
+    thrown = null;
+    requestAnimationFrame(() => requestAnimationFrame(() => (snap = false)));
+  }
+  const songId = $derived(song?.id);
+  $effect(() => {
+    void songId;
+    untrack(settle);
+  });
   function touchStart(e: TouchEvent) {
-    startY = (e.target as HTMLElement).closest('input, .controls') ? null : e.touches[0].clientY;
+    const target = e.target as HTMLElement;
+    if (e.touches.length !== 1 || target.closest('input, .controls')) {
+      start = null;
+      return;
+    }
+    const touch = e.touches[0];
+    start = { x: touch.clientX, y: touch.clientY, onCover: Boolean(target.closest('.art')) };
+    axis = null;
   }
   function touchMove(e: TouchEvent) {
-    if (startY !== null) dragY = Math.max(0, e.touches[0].clientY - startY);
+    if (!start) return;
+    const dx = e.touches[0].clientX - start.x;
+    const dy = e.touches[0].clientY - start.y;
+    if (!axis) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < AXIS_LOCK) return;
+      axis = Math.abs(dx) > Math.abs(dy) && start.onCover && store.queue.items.length > 0 ? 'x' : 'y';
+    }
+    if (axis === 'x') dragX = dx;
+    else dragY = Math.max(0, dy);
   }
   function touchEnd() {
-    if (dragY > 110) store.closeNowPlaying();
-    startY = null;
+    if (axis === 'y' && dragY > CLOSE_AT) store.closeNowPlaying();
+    if (axis === 'x' && Math.abs(dragX) > SKIP_AT) {
+      const forward = dragX < 0;
+      thrown = forward ? 'left' : 'right';
+      store.run(() => api.action(forward ? 'next' : 'previous'));
+      // In case the track does not change (previous restarting the same one).
+      setTimeout(settle, 700);
+    }
+    start = null;
+    axis = null;
     dragY = 0;
+    dragX = 0;
   }
 </script>
 
@@ -164,7 +211,14 @@
 
     <div class="art" use:menu={() => (song ? currentSongMenu(song) : null)}>
       <!-- The cover set into the case, like the screen. -->
-      <div class="well recessed">
+      <div
+        class="well recessed"
+        class:dragging={dragX !== 0 || snap}
+        class:thrown-left={thrown === 'left'}
+        class:thrown-right={thrown === 'right'}
+        style:transform={dragX ? `translateX(${dragX}px) rotate(${dragX / 40}deg)` : undefined}
+        style:opacity={dragX ? Math.max(0.4, 1 - Math.abs(dragX) / 400) : undefined}
+      >
         {#if cover}
           {#key cover}<img src={cover} alt="" in:fadeIn={{ duration: 220 }} />{/key}
         {:else}
@@ -403,6 +457,32 @@
     width: min(100cqw - 16px, 100cqh - 16px, 420px);
     aspect-ratio: 1;
     border-radius: var(--radius-w);
+    /* Back into place when a swipe is let go short of a skip. */
+    transition:
+      transform 0.2s var(--ease-out),
+      opacity 0.2s var(--ease-out);
+  }
+  /* While the finger moves the cover, it follows it exactly. */
+  .well.dragging {
+    transition: none;
+  }
+  .well.thrown-left {
+    transform: translateX(-40%);
+    opacity: 0;
+  }
+  .well.thrown-right {
+    transform: translateX(40%);
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .well,
+    .well.dragging {
+      transition: none;
+    }
+    .well.thrown-left,
+    .well.thrown-right {
+      transform: none;
+    }
   }
   .art img,
   .art-placeholder {

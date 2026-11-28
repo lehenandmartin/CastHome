@@ -20,7 +20,9 @@ playlist>** (the rest of what you started), then *Played* (collapsed).
 
 - **Swipe (touch screens):** swipe a track right to add it to *Next in
   queue*; swipe left in the queue to remove it. In the queue, the reorder
-  handle sits on the right, under the thumb.
+  handle sits on the right, under the thumb. In Now Playing, swipe the cover
+  left for the next track, right for the previous one, and swipe down to
+  close it.
 - **Long-press (touch) or right-click (mouse):** opens the menu of a track,
   queue row, album, playlist, artist or the current track. Arrow keys move
   through it, Escape closes it. Shift + right-click keeps the browser's own
@@ -44,7 +46,8 @@ playlist>** (the rest of what you started), then *Played* (collapsed).
 
 ## Radio
 
-*Start radio* on a track (its menu, or Now Playing) or on an artist plays it,
+*Start radio* on a track (its menu, Now Playing, or the top of the queue for
+the track playing) or on an artist plays it,
 then similar music, and keeps adding more as it plays. Started from the
 track being played, that track carries on without restarting. Tracks in
 *Next in queue* stay first; starting an album or a playlist ends the radio.

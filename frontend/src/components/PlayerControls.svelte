@@ -29,7 +29,7 @@
 <div class="controls" class:big>
   {#if modes}
     <button
-      class="icon-btn"
+      class="icon-btn mode"
       class:on={p?.shuffle}
       aria-pressed={p?.shuffle ?? false}
       aria-label={t('player.shuffle')}
@@ -69,7 +69,7 @@
   </button>
   {#if modes}
     <button
-      class="icon-btn"
+      class="icon-btn mode"
       class:on={repeat !== 'off'}
       aria-label={t(`player.repeat.${repeat}`)}
       title={t(`player.repeat.${repeat}`)}
@@ -94,6 +94,32 @@
   .big .icon-btn {
     width: 52px;
     height: 52px;
+  }
+  /* Shuffle and repeat: dimmed when off; when on, in full ink with a lit dot
+     under the icon, like the iPod's status icons. */
+  .mode {
+    position: relative;
+    color: var(--muted);
+  }
+  .mode.on {
+    color: var(--text);
+  }
+  .mode.on::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: var(--lamp);
+  }
+  .big .mode.on::after {
+    bottom: 6px;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
   }
   .play {
     display: grid;
