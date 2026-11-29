@@ -84,6 +84,7 @@ scripted installs).
 | `CAST_KNOWN_HOSTS` | Cast device IPs, when mDNS is blocked. Also in Settings. |
 | `SCROBBLE` | On by default: report plays to the music server ("now playing" and scrobbles). `false` disables it. Also in Settings. |
 | `SHOW_RATINGS` | On by default: show the 5-star ratings (album pages, action menus) on every device. `false` hides them. Also in Settings. |
+| `DEVICE_IDLE_MINUTES` | Minutes without playing before CastHome lets go of the device, so the next Play starts on the browser in hand (default `30`; `15`, `30`, `60`, `240`, or `0` for never). Also in Settings. |
 
 ## Access
 

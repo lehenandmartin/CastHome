@@ -55,6 +55,7 @@ class PlaybackConfig:
     known_hosts: tuple[str, ...]  # Cast device addresses, when mDNS is blocked
     scrobble: bool = True  # report plays to Navidrome
     show_ratings: bool = True  # show the 5-star ratings in the interface (every device)
+    device_idle_minutes: int = 30  # let go of the device after this long without playing; 0 = never
 
 
 # Playback field -> environment setting (see config.py).
@@ -65,6 +66,7 @@ PLAYBACK_ENV = {
     "known_hosts": "cast_known_hosts",
     "scrobble": "scrobble",
     "show_ratings": "show_ratings",
+    "device_idle_minutes": "device_idle_minutes",
 }
 
 
@@ -216,6 +218,7 @@ class ConfigStore:
             "known_hosts": tuple(s.known_hosts),
             "scrobble": s.scrobble,
             "show_ratings": s.show_ratings,
+            "device_idle_minutes": s.device_idle_minutes,
         }
         locked = set(self.playback_locked)
         values = {}

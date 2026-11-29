@@ -38,7 +38,7 @@ class FlakyStore(FakeStore):
             raise NavidromeUnavailableError("down")
         return await super().load()
 
-    async def save(self, model, position, device_uuid):  # type: ignore[no-untyped-def]
+    async def save(self, model, position, device_uuid, last_active=None):  # type: ignore[no-untyped-def]
         if self.down:
             raise NavidromeUnavailableError("down")
         await super().save(model, position, device_uuid)

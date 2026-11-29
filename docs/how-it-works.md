@@ -52,6 +52,12 @@ is still playing the current track, CastHome re-attaches to it without a gap.
 Otherwise it waits, paused, and never auto-plays. While a Cast device is
 unreachable, CastHome holds the position.
 
+After a while without playing (30 minutes by default, `DEVICE_IDLE_MINUTES`
+or Settings → Playback), CastHome lets go of the device: it ends its session
+on a Cast device and selects none, keeping the queue and the position. With
+no device selected, the browser that presses Play selects itself. A restart
+does not reconnect a device left idle longer than that.
+
 ## Preloading
 
 By default (switch in **Settings → Playback**, or `CAST_PRELOAD_NEXT`), the

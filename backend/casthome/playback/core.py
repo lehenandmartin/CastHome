@@ -95,6 +95,12 @@ class CoordinatorCore:
         self._taken_over = False
         self._remote_changed: str | None = None
         self._last_position_save = 0.0
+        # Let go of the device after this long without playing (0: never), so
+        # the next Play starts on the device in hand rather than wherever the
+        # music last played (see coordinator.release_if_idle).
+        self.release_idle_after_s = 0.0
+        # When something last played (or a device was chosen), on `clock`.
+        self.last_active = clock()
         self._save_task: asyncio.Task[None] | None = None
         self._tasks: list[asyncio.Task[None]] = []
 
@@ -214,7 +220,7 @@ class CoordinatorCore:
     async def flush(self) -> None:
         self._last_position_save = self._clock()
         try:
-            await self._store.save(self.queue, self.current_position(), self.device_uuid)
+            await self._store.save(self.queue, self.current_position(), self.device_uuid, self.last_active)
         except NotAuthenticatedError:
             pass
         except (NavidromeUnavailableError, SubsonicError) as exc:

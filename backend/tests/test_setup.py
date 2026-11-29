@@ -288,21 +288,32 @@ async def test_playback_options_are_saved_and_applied(app_factory) -> None:  # t
             "known_hosts": [],
             "scrobble": True,
             "show_ratings": True,
+            "device_idle_minutes": 30,
             "locked": [],
         }
-        body = {"stream_format": "mp3", "max_bitrate": 192, "preload_next": False, "known_hosts": [" 192.168.1.20 ", "tv.lan"]}
+        body = {
+            "stream_format": "mp3",
+            "max_bitrate": 192,
+            "preload_next": False,
+            "known_hosts": [" 192.168.1.20 ", "tv.lan"],
+            "device_idle_minutes": 60,
+        }
         assert (await http.put("/api/settings/playback", json=body)).json() == {"ok": True}
         assert ctx.media._config.stream_format == "mp3" and ctx.media._config.max_bitrate == 192
         assert ctx.coordinator.preload_enabled is False
+        assert ctx.coordinator.release_idle_after_s == 3600
         assert ctx.cast._known_hosts == ["192.168.1.20", "tv.lan"]
         bad = {**body, "known_hosts": ["not a host!"]}
         assert (await http.put("/api/settings/playback", json=bad)).json()["code"] == "invalid_host"
         assert (await http.put("/api/settings/playback", json={**body, "stream_format": "wav"})).status_code == 400
+        odd = {**body, "device_idle_minutes": 7}
+        assert (await http.put("/api/settings/playback", json=odd)).json()["code"] == "invalid_idle_delay"
     # Saved: a restart keeps them.
     await ctx.db.close()
     again = await app_factory()
     assert again.state.ctx.config.playback.stream_format == "mp3"
     assert again.state.ctx.coordinator.preload_enabled is False
+    assert again.state.ctx.coordinator.release_idle_after_s == 3600
 
 
 async def test_cast_devices_can_be_hidden_and_shown_again(app_factory) -> None:  # type: ignore[no-untyped-def]

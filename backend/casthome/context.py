@@ -175,6 +175,7 @@ class AppContext:
         cfg = self.config.playback
         self.media.configure_stream(cfg.stream_format, cfg.max_bitrate)
         self.coordinator.preload_enabled = cfg.preload_next
+        self.coordinator.release_idle_after_s = cfg.device_idle_minutes * 60
         self.cast.set_known_hosts(list(cfg.known_hosts))
 
     def apply_navidrome(self) -> None:

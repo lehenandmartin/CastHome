@@ -78,6 +78,10 @@ class Settings(BaseSettings):
     # Show the 5-star ratings in the interface (album pages, action menus).
     show_ratings: bool = True
 
+    # Let go of the selected device after this many minutes without playing
+    # (0: never), so the next Play starts on the device in hand.
+    device_idle_minutes: int = 30
+
     # Comma-separated IPs of Cast devices, for networks where mDNS is filtered.
     cast_known_hosts: str = ""
 

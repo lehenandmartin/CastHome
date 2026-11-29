@@ -74,6 +74,12 @@ Until you pick a Cast device, Play uses the browser you are on (*This
 browser* in the device list). The server still owns the queue; lock-screen
 and headset controls work.
 
+After 30 minutes without playing, CastHome lets go of the device the music
+was on, Cast speaker or browser: the next Play starts on the browser you are
+on, like most music apps. The queue and the position are kept; pick the
+speaker again to carry on there. The delay can be changed, or turned off, in
+Settings → Playback.
+
 Closing or reloading that tab stops playback. On iOS, Safari may suspend a
 background tab and only follows the hardware volume buttons: for long
 listening with the screen locked, use a Cast device.

@@ -4,7 +4,7 @@ The queue itself (song ids, current song, position) lives in Navidrome's play
 queue (getPlayQueue / savePlayQueue), so other Subsonic clients can resume it.
 SQLite only keeps what Navidrome cannot store: exact current index (the same
 song may appear twice), shuffle/repeat modes, pre-shuffle order and the
-selected Cast device.
+selected Cast device and when something last played on it.
 """
 
 from __future__ import annotations
@@ -30,11 +30,16 @@ class LoadedQueue:
     position: float
     device_uuid: str | None
     changed: str | None
+    # When something last played (epoch seconds); None for a queue saved
+    # before CastHome kept it.
+    last_active: float | None = None
 
 
 class QueueStore(Protocol):
     async def load(self) -> LoadedQueue: ...
-    async def save(self, model: QueueModel[Song], position: float, device_uuid: str | None) -> None: ...
+    async def save(
+        self, model: QueueModel[Song], position: float, device_uuid: str | None, last_active: float | None = None
+    ) -> None: ...
     async def fetch_if_changed_elsewhere(self, last_changed: str | None) -> LoadedQueue | None: ...
 
 
@@ -46,7 +51,9 @@ class NavidromeQueueStore:
     async def _local(self) -> dict:
         return await self._db.get_state(STATE_KEY, {}) or {}
 
-    async def save(self, model: QueueModel[Song], position: float, device_uuid: str | None) -> None:
+    async def save(
+        self, model: QueueModel[Song], position: float, device_uuid: str | None, last_active: float | None = None
+    ) -> None:
         ids = [e.item.id for e in model.entries]
         radio_source = model.radio_source if model.radio else None
         current = model.current
@@ -68,6 +75,7 @@ class NavidromeQueueStore:
                 "shuffle": model.shuffle,
                 "original_positions": original_positions,
                 "device_uuid": device_uuid,
+                "last_active": last_active,
                 "position": position,
             },
         )
@@ -126,4 +134,5 @@ class NavidromeQueueStore:
             position=position_ms / 1000,
             device_uuid=local.get("device_uuid"),
             changed=changed,
+            last_active=local.get("last_active"),
         )

@@ -227,6 +227,8 @@ export interface PlaybackOptions {
   /** Report plays to Navidrome. */
   scrobble: boolean;
   show_ratings: boolean;
+  /** Minutes without playing before the device is let go; 0 = never. */
+  device_idle_minutes: number;
 }
 
 export interface ServerSettings extends ClientInfo {

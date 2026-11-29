@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Settings → Playback: streaming quality, preloading, scrobbling, ratings.
+  // Settings → Playback: streaming quality, preloading, when to let go of an
+  // idle device, scrobbling, ratings.
   // (The Cast devices' addresses are with the devices, in Settings.)
   import { ApiError, api } from '../lib/api';
   import { t, tCode } from '../lib/i18n';
@@ -19,6 +20,9 @@
 
   const FORMATS: StreamFormat[] = ['raw', 'mp3', 'aac', 'opus'];
   const BITRATES = [0, 320, 256, 192, 160, 128, 96];
+  const IDLE_DELAYS = [15, 30, 60, 240, 0];
+  const idleLabel = (m: number) =>
+    m === 0 ? t('playback.idleNever') : m < 60 ? t('playback.minutes', { n: m }) : t('playback.hours', { n: m / 60 });
 
   // svelte-ignore state_referenced_locally
   let format = $state<StreamFormat>(initial.stream_format);
@@ -30,6 +34,8 @@
   let scrobble = $state(initial.scrobble);
   // svelte-ignore state_referenced_locally
   let showRatings = $state(initial.show_ratings);
+  // svelte-ignore state_referenced_locally
+  let idle = $state(initial.device_idle_minutes);
   let busy = $state(false);
   let error = $state<string | null>(null);
 
@@ -39,7 +45,8 @@
       bitrate !== initial.max_bitrate ||
       preload !== initial.preload_next ||
       scrobble !== initial.scrobble ||
-      showRatings !== initial.show_ratings,
+      showRatings !== initial.show_ratings ||
+      idle !== initial.device_idle_minutes,
   );
 
   async function save(event: SubmitEvent) {
@@ -54,6 +61,7 @@
         known_hosts: initial.known_hosts, // saved with the devices
         scrobble,
         show_ratings: showRatings,
+        device_idle_minutes: idle,
       });
       setShowRatings(isLocked('show_ratings') ? initial.show_ratings : showRatings);
       store.notify('settings_saved', {}, 'info');
@@ -99,6 +107,16 @@
       <small class="muted">{isLocked('preload_next') ? t('navidrome.locked') : t('playback.preloadHint')}</small>
     </span>
   </label>
+
+  <div class="item">
+    <label>
+      <span>{t('playback.idle')}</span>
+      <select bind:value={idle} disabled={isLocked('device_idle_minutes')}>
+        {#each IDLE_DELAYS as m (m)}<option value={m}>{idleLabel(m)}</option>{/each}
+      </select>
+    </label>
+    <small class="muted">{isLocked('device_idle_minutes') ? t('navidrome.locked') : t('playback.idleHint')}</small>
+  </div>
 
   <label class="item check">
     <input type="checkbox" bind:checked={scrobble} disabled={isLocked('scrobble')} />

@@ -42,6 +42,8 @@ class NavidromeBody(BaseModel):
 
 STREAM_FORMATS = ("raw", "mp3", "aac", "opus")
 BITRATES = (0, 96, 128, 160, 192, 256, 320)
+# Minutes without playing before the device is let go; 0 = never.
+IDLE_DELAYS = (0, 15, 30, 60, 240)
 HOST_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
 
 
@@ -52,6 +54,7 @@ class PlaybackBody(BaseModel):
     known_hosts: list[str] = Field(default_factory=list, max_length=32)
     scrobble: bool = True
     show_ratings: bool = True
+    device_idle_minutes: int = 30
 
 
 class DeviceVisibilityBody(BaseModel):
@@ -240,6 +243,8 @@ async def update_playback(
         raise _bad("invalid_stream_format")
     if body.max_bitrate not in BITRATES:
         raise _bad("invalid_bitrate")
+    if body.device_idle_minutes not in IDLE_DELAYS:
+        raise _bad("invalid_idle_delay")
     hosts = list(dict.fromkeys(h.strip() for h in body.known_hosts if h.strip()))
     bad = [h for h in hosts if not _valid_host(h)]
     if bad:
@@ -252,6 +257,7 @@ async def update_playback(
             known_hosts=tuple(hosts),
             scrobble=body.scrobble,
             show_ratings=body.show_ratings,
+            device_idle_minutes=body.device_idle_minutes,
         )
     )
     ctx.apply_playback()

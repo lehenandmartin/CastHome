@@ -76,14 +76,18 @@ class FakeTarget:
 class FakeStore:
     def __init__(self, loaded: LoadedQueue | None = None) -> None:
         self.saves: list[tuple[list[str], int | None, float]] = []
+        self.devices: list[str | None] = []
         self.loaded = loaded
 
     async def load(self) -> LoadedQueue:
         assert self.loaded is not None
         return self.loaded
 
-    async def save(self, model: QueueModel[Song], position: float, device_uuid: str | None) -> None:
+    async def save(
+        self, model: QueueModel[Song], position: float, device_uuid: str | None, last_active: float | None = None
+    ) -> None:
         self.saves.append(([e.item.id for e in model.entries], model.index, position))
+        self.devices.append(device_uuid)
 
     async def fetch_if_changed_elsewhere(self, last_changed: str | None) -> LoadedQueue | None:
         return None

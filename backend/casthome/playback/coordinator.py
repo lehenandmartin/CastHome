@@ -32,6 +32,8 @@ PREVIOUS_RESTART_THRESHOLD_S = 3.0
 STATUS_POLL_INTERVAL_S = 2.0
 POSITION_SAVE_INTERVAL_S = 15.0
 REMOTE_REFRESH_INTERVAL_S = 60.0
+# Playing, or about to: not idle.
+ACTIVE = (Status.PLAYING, Status.BUFFERING, Status.LOADING)
 
 __all__ = ["Notifier", "PlaybackCoordinator", "PlaybackError", "Status"]
 
@@ -67,9 +69,18 @@ class PlaybackCoordinator(DeviceEvents):
             return
         async with self._lock:
             self._apply_loaded(loaded.model, loaded.position, loaded.changed)
-            # A browser tab does not survive a restart; Cast devices are reconnected.
+            # A browser tab does not survive a restart; Cast devices are
+            # reconnected, unless nothing played on them for longer than the
+            # idle delay (they would have been let go had CastHome been running).
             stored = loaded.device_uuid
-            self.device_uuid = None if stored and stored.startswith("browser:") else stored
+            if loaded.last_active is not None:
+                self.last_active = loaded.last_active
+            if stored and stored.startswith("browser:"):
+                stored = None
+            elif stored and loaded.last_active is not None and self._idle_too_long():
+                log.info("Not reconnecting %s: nothing played on it for too long", stored)
+                stored = None
+            self.device_uuid = stored
             current = self.queue.current
             # If the selected device still plays our current song, re-attach to it seamlessly.
             self._reattach_song_id = current.item.id if current else None
@@ -132,6 +143,7 @@ class PlaybackCoordinator(DeviceEvents):
             self.target = None
             self.connected = False
             self.device_uuid = uuid
+            self.last_active = self._clock()  # chosen: counts as activity
             if old is not None:
                 try:
                     # End the session on the old device (it goes back to idle),
@@ -147,6 +159,47 @@ class PlaybackCoordinator(DeviceEvents):
             if was_active:
                 await self._load_current(position)
             self._schedule_save()
+
+    def _idle_too_long(self) -> bool:
+        return self.release_idle_after_s > 0 and self._clock() - self.last_active >= self.release_idle_after_s
+
+    async def release_if_idle(self) -> bool:
+        """Let go of the selected device once nothing has played on it for
+        `release_idle_after_s`, as most music apps do: the next Play then
+        starts on the device in hand (the browsers pick "This browser" when
+        none is selected), not on a speaker left paused the day before. The
+        queue and the position are kept. Returns whether it let go."""
+        if self.status in ACTIVE:
+            self.last_active = self._clock()
+            return False
+        if self.device_uuid is None or not self._idle_too_long():
+            return False
+        async with self._lock:
+            if self.status in ACTIVE or self.device_uuid is None or not self._idle_too_long():
+                return False
+            log.info("Letting go of %s: nothing played for %.0f min", self.device_uuid, self.release_idle_after_s / 60)
+            position = self.current_position()
+            old = self.target
+            self._connection_id += 1  # ignore whatever it still sends
+            self._expected_content_id = None
+            self._reattach_song_id = None
+            self._clear_preload()
+            self.target = None
+            self.connected = False
+            self._taken_over = False
+            self.device_uuid = None
+            self.status = Status.STOPPED
+            self._set_position(position)
+            if old is not None:
+                try:
+                    # End our session on it (a paused speaker goes back to idle).
+                    await old.quit()
+                    await old.disconnect()
+                except Exception:  # noqa: BLE001 - it may already be gone
+                    log.info("Idle device did not stop cleanly", exc_info=True)
+            self.notifier.player_changed()
+            self._schedule_save()
+            return True
 
     # --- commands ------------------------------------------------------------
 
@@ -362,6 +415,10 @@ class PlaybackCoordinator(DeviceEvents):
                 # screen opening checks at once, see api/ws.py).
                 last_refresh = self._clock()
                 await self.refresh_from_navidrome()
+            try:
+                await self.release_if_idle()
+            except Exception:  # noqa: BLE001 - the ticker must survive device hiccups
+                log.warning("Could not let go of the idle device", exc_info=True)
             try:
                 if self.target is not None and self.status in (Status.PLAYING, Status.BUFFERING):
                     await self.target.request_status()
